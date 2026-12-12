@@ -8,6 +8,7 @@ Mise en page et code du calculateur taxi conventionné (shortcode `[cpam_calcula
 | --- | --- |
 | `style.css` | En-tête du thème enfant (`Template: ipsum`) et styles généraux |
 | `inc/cpam-calculateur.php` | Le calculateur : shortcode, styles, calculs et facture |
+| `inc/pdf-form.php` + `assets/pdfjs/` | Shortcode `[pdf_form]` : formulaire PDF remplissable dans la page (PDF.js 6.5 de Mozilla, licence Apache 2.0), boutons Enregistrer / Imprimer avec les saisies |
 | `functions.php` | Choix automatique du gabarit, chargement du CSS et du script du calculateur |
 | `theme.json` | Déclare le gabarit « Calculateur CPAM (pleine largeur) » |
 | `parts/header.html` | En-tête de toutes les pages : nom du site (lien vers l'accueil) et menu Calculateur / Facture et annexe / Règles de calcul, toujours visible sur téléphone |

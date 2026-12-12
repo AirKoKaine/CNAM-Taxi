@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'IPSUM_CPAM_VERSION', '1.2.0' );
+define( 'IPSUM_CPAM_VERSION', '1.3.0' );
 
 /*
  * Calculateur CPAM : shortcode [cpam_calculateur2].
@@ -24,6 +24,12 @@ define( 'IPSUM_CPAM_VERSION', '1.2.0' );
  * le thème se charge après les snippets, donc son shortcode l'emporte même si le snippet est encore actif.
  */
 require_once get_stylesheet_directory() . '/inc/cpam-calculateur.php';
+
+/*
+ * Formulaire PDF remplissable : shortcode [pdf_form] (page « Facture et annexe »),
+ * avec la visionneuse PDF.js hébergée dans assets/pdfjs.
+ */
+require_once get_stylesheet_directory() . '/inc/pdf-form.php';
 
 /**
  * Nom du site de secours : tant que « Titre du site » est vide dans Réglages > Général,
