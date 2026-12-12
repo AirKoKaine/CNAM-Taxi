@@ -8,14 +8,22 @@
  * - Charge la mise en page du calculateur (CSS + petit script mobile) uniquement quand
  *   le shortcode est affiché, après les styles du snippet pour pouvoir les remplacer.
  *
- * Le snippet du calculateur (extension Code Snippets) n'est pas modifié : les calculs restent identiques.
+ * Le calculateur lui-même est dans inc/cpam-calculateur.php.
  *
  * @package Ipsum_CPAM
  */
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'IPSUM_CPAM_VERSION', '1.1.0' );
+define( 'IPSUM_CPAM_VERSION', '1.2.0' );
+
+/*
+ * Calculateur CPAM : shortcode [cpam_calculateur2].
+ * Le code vit dans le thème (inc/cpam-calculateur.php), versionné sur GitHub.
+ * Il remplace l'ancien snippet « Calculateur CPAM (shortcode + enqueue) » de Code Snippets :
+ * le thème se charge après les snippets, donc son shortcode l'emporte même si le snippet est encore actif.
+ */
+require_once get_stylesheet_directory() . '/inc/cpam-calculateur.php';
 
 /**
  * Nom du site de secours : tant que « Titre du site » est vide dans Réglages > Général,
