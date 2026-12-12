@@ -1,0 +1,22 @@
+/*
+Theme Name: Ipsum CPAM
+Theme URI: https://cpam.taxiapp.club/
+Description: Thème enfant d'Ipsum pour cpam.taxiapp.club. Gabarit pleine largeur pour le calculateur taxi conventionné (shortcode [cpam_calculateur2]) et mise en page optimisée pour téléphone.
+Author: TSPDV
+Template: ipsum
+Version: 1.0.0
+Requires at least: 7.2
+Requires PHP: 7.4
+License: GNU General Public License v2 or later
+License URI: http://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: ipsum-cpam
+*/
+
+/* Styles généraux du site. Ceux du calculateur sont dans assets/css/calculateur.css,
+   chargés uniquement sur les pages qui contiennent le shortcode. */
+
+/* Pas de débordement horizontal sur téléphone. */
+html,
+body {
+	overflow-x: clip;
+}
