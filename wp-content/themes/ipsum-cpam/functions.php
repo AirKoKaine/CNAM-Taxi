@@ -15,7 +15,35 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'IPSUM_CPAM_VERSION', '1.0.0' );
+define( 'IPSUM_CPAM_VERSION', '1.1.0' );
+
+/**
+ * Nom du site de secours : tant que « Titre du site » est vide dans Réglages > Général,
+ * l'en-tête et l'onglet du navigateur affichent « Taxi CPAM ».
+ * Dès qu'un titre est saisi dans WordPress, c'est lui qui s'affiche.
+ *
+ * @param string $name Titre du site.
+ * @return string
+ */
+function ipsum_cpam_blogname_fallback( $name ) {
+	return '' === trim( (string) $name ) ? 'Taxi CPAM' : $name;
+}
+add_filter( 'option_blogname', 'ipsum_cpam_blogname_fallback' );
+
+/**
+ * Titre de l'onglet de la page d'accueil : précise que c'est le calculateur
+ * quand aucun slogan n'est renseigné.
+ *
+ * @param array $parts Parties du titre.
+ * @return array
+ */
+function ipsum_cpam_front_title( $parts ) {
+	if ( is_front_page() && empty( $parts['tagline'] ) ) {
+		$parts['tagline'] = 'Calculateur taxi conventionné CPAM';
+	}
+	return $parts;
+}
+add_filter( 'document_title_parts', 'ipsum_cpam_front_title' );
 
 /**
  * Feuille de style du thème enfant (les thèmes à blocs ne la chargent pas d'eux-mêmes).

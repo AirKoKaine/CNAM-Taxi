@@ -9,9 +9,15 @@ Mise en page du calculateur taxi conventionné (shortcode `[cpam_calculateur2]`,
 | `style.css` | En-tête du thème enfant (`Template: ipsum`) et styles généraux |
 | `functions.php` | Choix automatique du gabarit, chargement du CSS et du script du calculateur |
 | `theme.json` | Déclare le gabarit « Calculateur CPAM (pleine largeur) » |
+| `parts/header.html` | En-tête de toutes les pages : nom du site (lien vers l'accueil) et menu Calculateur / Facture et annexe / Règles de calcul, toujours visible sur téléphone |
 | `templates/page-calculateur.html` | En-tête + contenu pleine largeur + pied de page, sans titre de page en double ni barre de recherche collée en bas |
 | `assets/css/calculateur.css` | Couleurs et polices d'Ipsum, mise en page tablette et téléphone |
 | `assets/js/calculateur-mobile.js` | Cache la barre « Total » quand la facture est à l'écran ou pendant la saisie au clavier |
+
+## Menu et nom du site
+
+- Le menu est écrit dans `parts/header.html` avec les trois pages du site (identifiants 24037, 24383, 24261). Pour ajouter une page plus tard, ajouter une ligne `wp:navigation-link` dans ce fichier, ou modifier l'en-tête dans Apparence > Éditeur.
+- « Titre du site » est vide dans Réglages > Général. Tant qu'il l'est, le thème affiche « Taxi CPAM » dans l'en-tête et l'onglet du navigateur. Dès qu'un titre est saisi dans WordPress, c'est lui qui s'affiche.
 
 ## Ce que change le gabarit
 
