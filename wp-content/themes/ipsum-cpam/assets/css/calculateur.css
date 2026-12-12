@@ -1,0 +1,571 @@
+/*
+ * Calculateur taxi conventionné : mise en page sur le thème Ipsum.
+ * Chargée après les styles du snippet [cpam_calculateur2] et préfixée par « body »
+ * pour les remplacer sans toucher au snippet. Aucune règle de calcul ici.
+ *
+ * Sommaire
+ *  1. Couleurs et polices du thème
+ *  2. Intégration à la page (largeur, marges)
+ *  3. Composants (champs, boutons, cartes, facture)
+ *  4. Tablette (≤ 980 px de large pour le calculateur)
+ *  5. Téléphone (≤ 700 px)
+ *  6. Petits téléphones (≤ 380 px)
+ */
+
+/* ---------- 1. Couleurs et polices du thème ---------- */
+body #cpam2-root {
+	--ink: var(--wp--preset--color--accent-3, #000);
+	--muted: var(--wp--preset--color--contrast, rgba(0, 0, 0, .75));
+	--line: var(--wp--preset--color--accent-6, rgba(10, 10, 10, .2));
+	--line-strong: color-mix(in srgb, var(--wp--preset--color--accent-3, #000) 35%, transparent);
+	--ground: var(--wp--preset--color--accent-5, rgba(10, 10, 10, .03));
+	--surface: var(--wp--preset--color--base, #fcfcfc);
+	--field: var(--wp--preset--color--base, #fcfcfc);
+	--accent: var(--wp--preset--color--accent-3, #000);
+	--accent-ink: var(--wp--preset--color--base, #fcfcfc);
+	--accent-soft: var(--wp--preset--color--accent-5, rgba(10, 10, 10, .04));
+	--r: 8px;
+	--r-lg: 10px;
+	--meta: var(--wp--preset--font-family--manrope, "Manrope", sans-serif);
+	--tap: 48px;
+	--bar-h: 0px;
+
+	font-family: var(--wp--preset--font-family--inter, "Inter", sans-serif);
+	background: transparent;
+	color: var(--ink);
+}
+
+/* Libellés, intertitres et boutons : la « voix meta » d'Ipsum (Manrope, 600). */
+body #cpam2-root .lbl,
+body #cpam2-root label.lbl,
+body #cpam2-root .btn,
+body #cpam2-root .seg label,
+body #cpam2-root .tag,
+body #cpam2-root .block-title h4,
+body #cpam2-root .bill-group h3,
+body #cpam2-root .rules summary,
+body #cpam2-root .bar .lbl {
+	font-family: var(--meta);
+}
+body #cpam2-root .lbl,
+body #cpam2-root label.lbl {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--muted);
+	letter-spacing: .01em;
+}
+
+/* ---------- 2. Intégration à la page ---------- */
+/* La zone de contenu d'Ipsum est limitée à 640 px : le calculateur prend la largeur « large » du thème. */
+body .is-layout-constrained > #cpam2-root,
+body .wp-block-post-content > #cpam2-root {
+	max-width: none;
+	width: 100%;
+	margin-left: 0;
+	margin-right: 0;
+}
+body #cpam2-root .wrap {
+	max-width: var(--wp--style--global--wide-size, 1280px);
+	padding: var(--wp--preset--spacing--40, 32px) var(--wp--preset--spacing--40, 32px) var(--wp--preset--spacing--60, 64px);
+}
+body.has-cpam-calc .wp-block-post-content.has-global-padding {
+	padding-left: 0;
+	padding-right: 0;
+}
+
+/* En-tête du calculateur : seul H1 de la page dans le gabarit « Calculateur ». */
+body #cpam2-root .head {
+	align-items: end;
+	padding-bottom: var(--wp--preset--spacing--40, 32px);
+}
+body #cpam2-root h1 {
+	font-size: var(--wp--preset--font-size--xx-large, 2.1875rem);
+	font-weight: 600;
+	letter-spacing: -.02em;
+	line-height: 1.15;
+}
+body #cpam2-root .head .sub {
+	max-width: 60ch;
+	font-size: 16px;
+}
+
+/* ---------- 3. Composants ---------- */
+body #cpam2-root h2 {
+	font-size: var(--wp--preset--font-size--large, 1.4375rem);
+	letter-spacing: -.015em;
+}
+body #cpam2-root .sec {
+	padding: var(--wp--preset--spacing--40, 32px) 0;
+}
+body #cpam2-root .sec > .lead h2 {
+	margin-bottom: 6px;
+}
+
+/* Champs : 48 px de haut, bordure qui fonce au survol comme les champs Ipsum. */
+body #cpam2-root .ctl {
+	height: var(--tap);
+	border-color: var(--line-strong);
+	border-radius: var(--r);
+	background: var(--field);
+	color: var(--ink);
+	transition: border-color .15s;
+}
+body #cpam2-root .ctl:hover {
+	border-color: var(--ink);
+}
+body #cpam2-root .ctl:focus,
+body #cpam2-root .ctl:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 1px;
+	border-color: var(--ink);
+}
+body #cpam2-root select.ctl {
+	padding-right: 36px;
+	appearance: none;
+	-webkit-appearance: none;
+	background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+	background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+	background-size: 5px 5px;
+	background-repeat: no-repeat;
+	text-overflow: ellipsis;
+}
+body #cpam2-root input[type="date"].ctl,
+body #cpam2-root input[type="time"].ctl {
+	-webkit-appearance: none;
+	appearance: none;
+	display: flex;
+	align-items: center;
+	min-height: var(--tap);
+	line-height: normal;
+}
+body #cpam2-root input[type="date"].ctl::-webkit-date-and-time-value,
+body #cpam2-root input[type="time"].ctl::-webkit-date-and-time-value {
+	text-align: left;
+}
+
+/* Cases à cocher : zone de clic confortable. */
+body #cpam2-root .check {
+	padding: 8px 0;
+	min-height: 40px;
+	font-size: 15px;
+}
+body #cpam2-root .check input {
+	width: 20px;
+	height: 20px;
+	margin-top: 1px;
+	accent-color: var(--ink);
+}
+
+/* Choix exclusifs. */
+body #cpam2-root .seg {
+	border-color: var(--line-strong);
+	border-radius: var(--r);
+	background: var(--field);
+}
+body #cpam2-root .seg label {
+	height: 40px;
+	padding: 0 16px;
+	font-weight: 500;
+	border-right-color: var(--line);
+	justify-content: center;
+	text-align: center;
+	line-height: 1.2;
+}
+body #cpam2-root .seg input:checked + span {
+	color: var(--ink);
+	font-weight: 700;
+}
+body #cpam2-root .seg label:has(input:checked) {
+	background: var(--accent-soft);
+	box-shadow: inset 0 -2px 0 var(--ink);
+}
+body #cpam2-root .seg label:has(input:focus-visible) {
+	outline: 2px solid var(--ink);
+	outline-offset: -2px;
+}
+
+/* Boutons : encre pleine, survol plus foncé (boutons Ipsum). */
+body #cpam2-root .btn {
+	height: var(--tap);
+	padding: 0 20px;
+	border-radius: var(--r);
+	border-color: var(--wp--preset--color--contrast, rgba(0, 0, 0, .75));
+	background: var(--wp--preset--color--contrast, rgba(0, 0, 0, .75));
+	color: var(--accent-ink);
+	font-weight: 600;
+	justify-content: center;
+}
+body #cpam2-root .btn:hover {
+	background: var(--ink);
+	border-color: var(--ink);
+	color: var(--accent-ink);
+}
+body #cpam2-root .btn.ghost {
+	background: transparent;
+	color: var(--ink);
+	border-color: var(--line-strong);
+}
+body #cpam2-root .btn.ghost:hover {
+	background: var(--accent-soft);
+	border-color: var(--ink);
+	color: var(--ink);
+}
+body #cpam2-root .btn.sm {
+	height: 40px;
+	padding: 0 14px;
+	font-size: 14px;
+	font-weight: 600;
+}
+body #cpam2-root .btn:focus-visible {
+	outline: 1px dotted currentColor;
+	outline-offset: -4px;
+}
+
+/* Cartes trajet : fond « Surface », coins 10 px. */
+body #cpam2-root .trip {
+	border-color: var(--line);
+	border-radius: var(--r-lg);
+	background: var(--surface);
+}
+body #cpam2-root .trip-head {
+	background: var(--ground);
+	padding: 12px 16px;
+}
+body #cpam2-root .trip-head h3 {
+	font-size: 17px;
+}
+body #cpam2-root .trip-body {
+	padding: 18px 16px;
+}
+body #cpam2-root .tag {
+	font-size: 13px;
+	font-weight: 600;
+	padding: 4px 10px;
+	line-height: 1.35;
+}
+body #cpam2-root .pat .n {
+	background: var(--ink);
+	color: var(--accent-ink);
+	font-family: var(--meta);
+}
+body #cpam2-root .map {
+	border-radius: var(--r-lg);
+}
+
+/* Facture. */
+body #cpam2-root .bill {
+	border-color: var(--line);
+	border-radius: var(--r-lg);
+	background: var(--surface);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 12px 32px rgba(0, 0, 0, .06);
+	scroll-margin-top: 16px;
+}
+body #cpam2-root .bill-head .total {
+	font-size: 30px;
+	font-weight: 700;
+}
+body #cpam2-root .split div {
+	background: var(--ground);
+	border-radius: var(--r);
+}
+body #cpam2-root .line .neg {
+	color: var(--good);
+}
+body #cpam2-root .foot {
+	font-size: 13px;
+}
+
+/* Barre de total collée en bas (affichée sous 980 px par le snippet). */
+body #cpam2-root .bar {
+	background: color-mix(in srgb, var(--wp--preset--color--base, #fcfcfc) 92%, transparent);
+	-webkit-backdrop-filter: saturate(1.4) blur(12px);
+	backdrop-filter: saturate(1.4) blur(12px);
+	border-top: 1px solid var(--line);
+	box-shadow: 0 -8px 24px rgba(0, 0, 0, .06);
+	transition: transform .25s ease, opacity .2s ease;
+}
+body #cpam2-root .bar .lbl {
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: .06em;
+}
+body #cpam2-root .bar b {
+	font-size: 22px;
+	font-weight: 700;
+	line-height: 1.1;
+}
+/* Masquée quand la facture est à l'écran ou que le clavier est ouvert (script du thème). */
+body #cpam2-root.is-bill-visible .bar,
+body #cpam2-root.is-typing .bar {
+	transform: translateY(110%);
+	opacity: 0;
+	pointer-events: none;
+}
+
+/* ---------- 4. Tablette ---------- */
+@container cpam2 (max-width: 980px) {
+	body #cpam2-root .wrap {
+		padding: 24px 20px 120px;
+	}
+	body #cpam2-root .cols {
+		gap: 24px;
+	}
+	body #cpam2-root .bill {
+		box-shadow: none;
+	}
+	body #cpam2-root .bar {
+		display: flex;
+		padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+	}
+	body #cpam2-root .bar .btn {
+		height: 44px;
+	}
+}
+
+/* ---------- 5. Téléphone ---------- */
+@container cpam2 (max-width: 700px) {
+	body #cpam2-root {
+		font-size: 16px;
+	}
+	body #cpam2-root .wrap {
+		padding: 16px 16px 120px;
+	}
+
+	/* En-tête compact, sélecteur de département pleine largeur. */
+	body #cpam2-root .head {
+		gap: 14px;
+		padding-bottom: 18px;
+	}
+	body #cpam2-root h1 {
+		font-size: 26px;
+	}
+	body #cpam2-root .head .sub {
+		font-size: 14px;
+		margin-top: 6px;
+	}
+	body #cpam2-root .head .dept,
+	body #cpam2-root .head .dept .ctl {
+		width: 100%;
+	}
+
+	/* Sections empilées, intro raccourcie. */
+	body #cpam2-root .cols {
+		margin-top: 8px;
+	}
+	body #cpam2-root .sec {
+		gap: 12px;
+		padding: 20px 0;
+	}
+	body #cpam2-root .sec:first-child {
+		padding-top: 12px;
+	}
+	body #cpam2-root .sec > .lead h2 {
+		font-size: 20px;
+	}
+	body #cpam2-root .sec > .lead p {
+		font-size: 13px;
+		line-height: 1.45;
+	}
+
+	/* Cartes trajet bord à bord : on gagne la largeur des marges. */
+	body #cpam2-root .trip {
+		margin-left: -16px;
+		margin-right: -16px;
+		border-left: 0;
+		border-right: 0;
+		border-radius: 0;
+	}
+	body #cpam2-root .trip-head {
+		padding: 12px 16px;
+		gap: 8px;
+	}
+	body #cpam2-root .trip-head h3 {
+		flex: 1 1 100%;
+	}
+	body #cpam2-root .trip-head .btn {
+		flex: 1 1 0;
+	}
+	body #cpam2-root .trip-body {
+		padding: 16px;
+	}
+	body #cpam2-root .trip-body .block + .block {
+		margin-top: 16px;
+		padding-top: 16px;
+	}
+
+	/* Adresses l'une sous l'autre ; bouton « Mesurer » pleine largeur. */
+	body #cpam2-root .row,
+	body #cpam2-root .row.two {
+		grid-template-columns: 1fr;
+		gap: 12px;
+	}
+	body #cpam2-root .block .actions {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 8px;
+	}
+	body #cpam2-root .block .actions .btn {
+		width: 100%;
+	}
+	body #cpam2-root .block .actions .hint {
+		text-align: left;
+	}
+
+	/* Date + heures : date sur une ligne, les deux heures côte à côte. */
+	body #cpam2-root .trip-body .block:nth-child(2) > .row {
+		grid-template-columns: 1fr 1fr;
+	}
+	body #cpam2-root .trip-body .block:nth-child(2) > .row > .field:first-child,
+	body #cpam2-root .trip-body .block:nth-child(2) > .row > .field:last-child {
+		grid-column: 1 / -1;
+	}
+
+	/* Patients : numéro en tête, champs deux par deux. */
+	body #cpam2-root .block-title {
+		flex-direction: column;
+		align-items: stretch;
+	}
+	body #cpam2-root .block-title .actions {
+		flex-direction: row;
+	}
+	body #cpam2-root .block-title .actions .btn {
+		flex: 1 1 0;
+		width: auto;
+	}
+	body #cpam2-root .pat {
+		grid-template-columns: 1fr;
+		gap: 8px;
+		padding: 14px 0;
+	}
+	body #cpam2-root .pat .n {
+		margin-top: 0;
+	}
+	body #cpam2-root .pat .grid {
+		grid-template-columns: 1fr 1fr;
+		gap: 12px;
+		align-items: end;
+	}
+	body #cpam2-root .pat .grid > .field:has(select) {
+		grid-column: 1 / -1;
+	}
+	body #cpam2-root .pat .opts {
+		flex-direction: column;
+		gap: 0;
+	}
+
+	/* Choix exclusifs pleine largeur, segments égaux. */
+	body #cpam2-root .seg {
+		display: flex;
+		width: 100%;
+	}
+	body #cpam2-root .seg label {
+		flex: 1 1 0;
+		height: auto;
+		min-height: 44px;
+		padding: 6px 10px;
+	}
+	body #cpam2-root .trip-body .seg {
+		margin-top: 4px;
+	}
+	body #cpam2-root .trip-body div[style*="padding-left:28px"],
+	body #cpam2-root .check[style*="padding-left:28px"] {
+		padding-left: 30px !important;
+	}
+
+	body #cpam2-root .map {
+		height: 220px;
+	}
+
+	/* Facture bord à bord, montants lisibles. */
+	body #cpam2-root .bill {
+		max-width: none;
+		width: auto;
+		margin-left: -16px;
+		margin-right: -16px;
+		border-left: 0;
+		border-right: 0;
+		border-radius: 0;
+	}
+	body #cpam2-root .bill-head,
+	body #cpam2-root .bill-body,
+	body #cpam2-root .bill-foot {
+		padding-left: 16px;
+		padding-right: 16px;
+	}
+	body #cpam2-root .rules {
+		padding: 0 16px 16px;
+	}
+	body #cpam2-root .line {
+		font-size: 14px;
+		padding: 4px 0;
+	}
+	body #cpam2-root .split {
+		grid-template-columns: 1fr 1fr;
+	}
+	body #cpam2-root .split b {
+		font-size: 17px;
+	}
+	body #cpam2-root .bill-foot .actions {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+	}
+	body #cpam2-root .bill-foot .actions .btn {
+		width: 100%;
+	}
+	body #cpam2-root .bill-foot .actions .btn:last-child {
+		grid-column: 1 / -1;
+	}
+	body #cpam2-root .foot {
+		margin-top: 20px;
+		font-size: 12px;
+	}
+}
+
+/* ---------- 6. Petits téléphones ---------- */
+@container cpam2 (max-width: 380px) {
+	body #cpam2-root .pat .grid {
+		grid-template-columns: 1fr;
+	}
+	body #cpam2-root .split {
+		grid-template-columns: 1fr;
+	}
+	body #cpam2-root .bar b {
+		font-size: 19px;
+	}
+	body #cpam2-root .bar .btn {
+		padding: 0 14px;
+	}
+}
+
+/* Navigateurs sans requêtes de conteneur : repli sur la largeur d'écran. */
+@supports not (container-type: inline-size) {
+	@media (max-width: 700px) {
+		body #cpam2-root .wrap { padding: 16px 16px 120px; }
+		body #cpam2-root .trip,
+		body #cpam2-root .bill { max-width: none; width: auto; margin-left: -16px; margin-right: -16px; border-radius: 0; border-left: 0; border-right: 0; }
+		body #cpam2-root .pat .grid { grid-template-columns: 1fr 1fr; }
+		body #cpam2-root .seg { display: flex; width: 100%; }
+		body #cpam2-root .seg label { flex: 1 1 0; }
+	}
+	@media (max-width: 1100px) {
+		body #cpam2-root .bar { display: flex; }
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	body #cpam2-root .bar { transition: none; }
+}
+
+/* Impression : facture seule, sans barre ni formulaire. */
+@media print {
+	body.has-cpam-calc header.wp-block-template-part,
+	body.has-cpam-calc footer.wp-block-template-part,
+	body #cpam2-root .cols > div:first-child,
+	body #cpam2-root .bar,
+	body #cpam2-root .bill-foot .actions {
+		display: none !important;
+	}
+	body #cpam2-root .cols { display: block; }
+	body #cpam2-root .bill { position: static; box-shadow: none; border: 0; }
+	body #cpam2-root .bill-body { max-height: none; overflow: visible; }
+}

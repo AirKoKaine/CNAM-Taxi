@@ -1,0 +1,112 @@
+<?php
+/**
+ * Ipsum CPAM : thème enfant d'Ipsum.
+ *
+ * - Charge la feuille de style du thème enfant.
+ * - Utilise automatiquement le gabarit « Calculateur » (templates/page-calculateur.html)
+ *   pour toute page qui contient le shortcode [cpam_calculateur2].
+ * - Charge la mise en page du calculateur (CSS + petit script mobile) uniquement quand
+ *   le shortcode est affiché, après les styles du snippet pour pouvoir les remplacer.
+ *
+ * Le snippet du calculateur (extension Code Snippets) n'est pas modifié : les calculs restent identiques.
+ *
+ * @package Ipsum_CPAM
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+define( 'IPSUM_CPAM_VERSION', '1.0.0' );
+
+/**
+ * Feuille de style du thème enfant (les thèmes à blocs ne la chargent pas d'eux-mêmes).
+ */
+function ipsum_cpam_enqueue_styles() {
+	wp_enqueue_style(
+		'ipsum-cpam-style',
+		get_stylesheet_uri(),
+		array( 'ipsum-style' ),
+		IPSUM_CPAM_VERSION
+	);
+}
+add_action( 'wp_enqueue_scripts', 'ipsum_cpam_enqueue_styles', 20 );
+
+/**
+ * La page courante contient-elle le calculateur ?
+ *
+ * @return bool
+ */
+function ipsum_cpam_has_calculator() {
+	if ( ! is_singular() ) {
+		return false;
+	}
+	$post = get_queried_object();
+	return $post instanceof WP_Post && has_shortcode( $post->post_content, 'cpam_calculateur2' );
+}
+
+/**
+ * Gabarit « Calculateur » en tête de la hiérarchie des pages qui contiennent le shortcode.
+ * Il reste possible de choisir un autre gabarit à la main dans l'éditeur de la page.
+ *
+ * @param string[] $templates Hiérarchie des gabarits.
+ * @return string[]
+ */
+function ipsum_cpam_page_template_hierarchy( $templates ) {
+	if ( ! ipsum_cpam_has_calculator() ) {
+		return $templates;
+	}
+	// Un gabarit choisi explicitement dans l'éditeur garde la priorité.
+	$chosen = get_page_template_slug( get_queried_object_id() );
+	if ( $chosen && 'page-calculateur' !== $chosen ) {
+		return $templates;
+	}
+	array_unshift( $templates, 'page-calculateur.php' );
+	return $templates;
+}
+add_filter( 'page_template_hierarchy', 'ipsum_cpam_page_template_hierarchy' );
+
+/**
+ * Classe sur <body> pour les pages du calculateur.
+ *
+ * @param string[] $classes Classes du body.
+ * @return string[]
+ */
+function ipsum_cpam_body_class( $classes ) {
+	if ( ipsum_cpam_has_calculator() ) {
+		$classes[] = 'has-cpam-calc';
+	}
+	return $classes;
+}
+add_filter( 'body_class', 'ipsum_cpam_body_class' );
+
+/**
+ * Charge la mise en page du calculateur au moment où le shortcode s'affiche.
+ * La dépendance à « cpam2-style » (CSS du snippet) place notre feuille après la sienne.
+ *
+ * @param string $output Sortie du shortcode.
+ * @param string $tag    Nom du shortcode.
+ * @return string
+ */
+function ipsum_cpam_calculator_assets( $output, $tag ) {
+	if ( 'cpam_calculateur2' !== $tag ) {
+		return $output;
+	}
+	$deps = wp_style_is( 'cpam2-style', 'registered' ) ? array( 'cpam2-style' ) : array();
+	wp_enqueue_style(
+		'ipsum-cpam-calculateur',
+		get_stylesheet_directory_uri() . '/assets/css/calculateur.css',
+		$deps,
+		IPSUM_CPAM_VERSION
+	);
+	wp_enqueue_script(
+		'ipsum-cpam-calculateur',
+		get_stylesheet_directory_uri() . '/assets/js/calculateur-mobile.js',
+		array(),
+		IPSUM_CPAM_VERSION,
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
+	);
+	return $output;
+}
+add_filter( 'do_shortcode_tag', 'ipsum_cpam_calculator_assets', 10, 2 );
