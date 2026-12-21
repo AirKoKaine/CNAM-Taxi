@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Formulaire PDF</title>
+<link rel="stylesheet" href="lib/pdf_viewer.css">
+<style>
+  :root {
+    --ink: #111;
+    --muted: rgba(0, 0, 0, .65);
+    --line: rgba(10, 10, 10, .18);
+    --base: #fcfcfc;
+    --ground: #ececec;
+    --bar-h: 56px;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--ground); color: var(--ink);
+    font: 15px/1.4 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+  .bar { position: fixed; inset: 0 0 auto 0; z-index: 10; height: var(--bar-h);
+    display: flex; align-items: center; gap: 6px; padding: 0 10px;
+    background: var(--base); border-bottom: 1px solid var(--line); }
+  .bar .grow { flex: 1; min-width: 0; }
+  .bar .info { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  button, .btn { appearance: none; display: inline-flex; align-items: center; justify-content: center;
+    min-width: 40px; height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--base); color: var(--ink); font: 600 14px/1 inherit; cursor: pointer; text-decoration: none; }
+  button:hover { border-color: var(--ink); }
+  button.primary { background: var(--ink); border-color: var(--ink); color: var(--base); }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  #viewerContainer { position: absolute; inset: var(--bar-h) 0 0 0; overflow: auto; -webkit-overflow-scrolling: touch; }
+  .pdfViewer .page { margin: 12px auto; border: 0; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+  .msg { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 20; max-width: calc(100% - 32px);
+    padding: 10px 14px; border-radius: 8px; background: var(--ink); color: var(--base); font-size: 14px; display: none; }
+  .msg.show { display: block; }
+  .err { margin: calc(var(--bar-h) + 24px) auto; max-width: 520px; padding: 16px; background: #fef3c7; color: #92400e; border-radius: 8px; }
+  @media (max-width: 560px) {
+    .hide-sm { display: none; }
+    button { padding: 0 10px; }
+  }
+</style>
+</head>
+<body>
+  <div class="bar" role="toolbar" aria-label="Outils du formulaire">
+    <button type="button" id="zoomOut" aria-label="Réduire">−</button>
+    <button type="button" id="zoomIn" aria-label="Agrandir">+</button>
+    <button type="button" id="fit" class="hide-sm">Pleine largeur</button>
+    <span class="grow info" id="info">Chargement…</span>
+    <button type="button" id="print" disabled>Imprimer</button>
+    <button type="button" id="save" class="primary" disabled>Enregistrer</button>
+  </div>
+  <div id="viewerContainer"><div id="viewer" class="pdfViewer"></div></div>
+  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+
+<script type="module">
+  /*
+   * Visionneuse de formulaire PDF (thème Ipsum CPAM), basée sur PDF.js de Mozilla (licence Apache 2.0, voir LICENSE).
+   * Les saisies restent dans le navigateur : rien n'est envoyé au site.
+   * Paramètres : ?file=/wp-content/uploads/....pdf&name=nom-du-fichier
+   */
+  const params = new URLSearchParams(location.search);
+  const file = params.get('file') || '';
+  const baseName = (params.get('name') || 'formulaire').replace(/[^a-z0-9_-]+/gi, '-');
+  const info = document.getElementById('info');
+  const msg = document.getElementById('msg');
+  const say = (t) => { msg.textContent = t; msg.classList.add('show'); clearTimeout(say.t); say.t = setTimeout(() => msg.classList.remove('show'), 3500); };
+
+  // Seuls les PDF de la médiathèque du site sont acceptés.
+  if (!/^\/wp-content\/uploads\/[^?#]+\.pdf$/i.test(file) || file.includes('..')) {
+    info.textContent = '';
+    document.body.insertAdjacentHTML('beforeend', '<p class="err">Ce document ne peut pas être affiché.</p>');
+    throw new Error('Fichier refusé');
+  }
+
+  const pdfjsLib = await import('./lib/pdf.min.js');
+  globalThis.pdfjsLib = pdfjsLib;
+  const { EventBus, PDFLinkService, PDFViewer } = await import('./lib/pdf_viewer.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.min.js', import.meta.url).href;
+
+  const container = document.getElementById('viewerContainer');
+  const eventBus = new EventBus();
+  const linkService = new PDFLinkService({ eventBus });
+  const viewer = new PDFViewer({
+    container,
+    eventBus,
+    linkService,
+    annotationMode: pdfjsLib.AnnotationMode.ENABLE_FORMS,
+    removePageBorders: true,
+  });
+  linkService.setViewer(viewer);
+
+  let pdf = null;
+  eventBus.on('pagesinit', () => { viewer.currentScaleValue = 'page-width'; });
+  eventBus.on('pagechanging', (e) => { if (pdf) info.textContent = `Page ${e.pageNumber} / ${pdf.numPages}`; });
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if (viewer.currentScaleValue === 'page-width') viewer.currentScaleValue = 'page-width'; }, 150);
+  });
+
+  document.getElementById('zoomIn').onclick = () => { viewer.currentScale = Math.min(4, viewer.currentScale * 1.2); };
+  document.getElementById('zoomOut').onclick = () => { viewer.currentScale = Math.max(0.3, viewer.currentScale / 1.2); };
+  document.getElementById('fit').onclick = () => { viewer.currentScaleValue = 'page-width'; };
+
+  // PDF avec les saisies (les champs restent modifiables dans le fichier enregistré).
+  const filledBlob = async () => new Blob([await pdf.saveDocument()], { type: 'application/pdf' });
+
+  document.getElementById('save').onclick = async () => {
+    try {
+      const url = URL.createObjectURL(await filledBlob());
+      const a = Object.assign(document.createElement('a'), { href: url, download: `${baseName}-rempli.pdf` });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      say('PDF rempli enregistré.');
+    } catch (e) { console.error(e); say('Enregistrement impossible, réessayez.'); }
+  };
+
+  document.getElementById('print').onclick = async () => {
+    // Fenêtre ouverte tout de suite (sinon bloquée sur téléphone), puis remplie avec le PDF rempli.
+    const w = window.open('', '_blank');
+    try {
+      const url = URL.createObjectURL(await filledBlob());
+      if (w) { w.location.href = url; say('Le PDF rempli s\'ouvre : imprimez-le depuis cet onglet.'); }
+      else { location.href = url; }
+    } catch (e) { console.error(e); if (w) w.close(); say('Impression impossible, utilisez « Enregistrer ».'); }
+  };
+
+  try {
+    pdf = await pdfjsLib.getDocument({
+      url: file,
+      standardFontDataUrl: new URL('./standard_fonts/', import.meta.url).href,
+      enableXfa: false,
+    }).promise;
+    viewer.setDocument(pdf);
+    linkService.setDocument(pdf, null);
+    info.textContent = `Page 1 / ${pdf.numPages}`;
+    document.getElementById('save').disabled = false;
+    document.getElementById('print').disabled = false;
+  } catch (e) {
+    console.error(e);
+    info.textContent = '';
+    document.body.insertAdjacentHTML('beforeend', '<p class="err">Le document n\'a pas pu être chargé.</p>');
+  }
+</script>
+</body>
+</html>

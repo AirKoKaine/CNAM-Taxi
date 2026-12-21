@@ -1,0 +1,26 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/theme.json",
+	"version": 3,
+	"customTemplates": [
+		{
+			"name": "single-sidebar",
+			"postTypes": [ "post" ],
+			"title": "Single Posts Sidebar"
+		},
+		{
+			"name": "page-sidebar",
+			"postTypes": [ "page" ],
+			"title": "Pages Sidebar"
+		},
+		{
+			"name": "page-no-title",
+			"postTypes": [ "page" ],
+			"title": "Pages No Title"
+		},
+		{
+			"name": "page-calculateur",
+			"postTypes": [ "page" ],
+			"title": "Calculateur CPAM (pleine largeur)"
+		}
+	]
+}

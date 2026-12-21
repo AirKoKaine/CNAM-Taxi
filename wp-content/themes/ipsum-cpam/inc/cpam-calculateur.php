@@ -112,6 +112,21 @@ add_shortcode('cpam_calculateur2', function () {
 #cpam2-root .pat .n{width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;margin-top:24px}
 #cpam2-root .pat .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 #cpam2-root .pat .opts{display:flex;flex-wrap:wrap;gap:2px 20px;margin-top:4px}
+#cpam2-root .step{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;margin-right:.35em;border-radius:50%;background:var(--ink);color:#fff;font-size:.62em;font-weight:700;vertical-align:.2em}
+#cpam2-root .block-title h4 .step{font-size:11px;vertical-align:1px}
+#cpam2-root .setup{border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff)}
+#cpam2-root .setup > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;cursor:pointer;font-size:14px}
+#cpam2-root .setup > summary::-webkit-details-marker{display:none}
+#cpam2-root .setup-sum{color:var(--ink);font-weight:500}
+#cpam2-root .setup-edit{flex:none;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#cpam2-root .setup[open] .setup-edit{display:none}
+#cpam2-root .setup-body{display:flex;flex-direction:column;gap:14px;padding:4px 14px 16px;border-top:1px solid var(--line)}
+#cpam2-root .setup-body > .field:first-child{padding-top:12px;max-width:420px}
+#cpam2-root .setup-measure{padding-top:12px;border-top:1px dashed var(--line)}
+#cpam2-root .pgroups{display:flex;flex-direction:column;gap:14px}
+#cpam2-root .pg-title{margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+#cpam2-root .line.subtotal{border-top:1px dashed var(--line);margin-top:4px;padding-top:6px}
+#cpam2-root .line.pat-total{font-weight:600;color:var(--ink);border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
 #cpam2-root .map{height:300px;border:1px solid var(--line);border-radius:var(--r);margin-top:14px;display:none;background:var(--ground)}
 .pac-container{z-index:100000 !important}
 
@@ -281,8 +296,9 @@ const now=new Date();
 function newPatient(){return {id:uid++,km:'',kmSeul:'',peage:'',peageDiv:'',tpmr:false,taux:'0.55',noFranchise:false,refus:false};}
 function newTrip(label){return {id:uid++,label,from:'',to:'',fromFull:'',toFull:'',date:ymd(now),hDep:hm(now),hArr:'',periode:'auto',hosp:false,vide:false,gvAuto:true,gv:false,distance:null,patients:[newPatient()]};}
 const S={dept:'06',round:'down',avoidTolls:false,avoidHighways:false,courteDistance:true,cdAuto:true,seuilSeul:'',suppLocal:'',trips:[newTrip('Aller')]};
-try{const saved=JSON.parse(localStorage.getItem('cpam2.prefs')||'{}');['dept','round','courteDistance','cdAuto','suppLocal'].forEach(k=>{if(k in saved) S[k]=saved[k];});}catch(e){}
-function savePrefs(){try{localStorage.setItem('cpam2.prefs',JSON.stringify({dept:S.dept,round:S.round,courteDistance:S.courteDistance,cdAuto:S.cdAuto,suppLocal:S.suppLocal}));}catch(e){}}
+let firstVisit=true;
+try{const raw=localStorage.getItem('cpam2.prefs'); firstVisit=!raw; const saved=JSON.parse(raw||'{}');['dept','round','courteDistance','cdAuto','suppLocal','seuilSeul','avoidTolls','avoidHighways'].forEach(k=>{if(k in saved) S[k]=saved[k];});}catch(e){}
+function savePrefs(){try{localStorage.setItem('cpam2.prefs',JSON.stringify({dept:S.dept,round:S.round,courteDistance:S.courteDistance,cdAuto:S.cdAuto,suppLocal:S.suppLocal,seuilSeul:S.seuilSeul,avoidTolls:S.avoidTolls,avoidHighways:S.avoidHighways}));}catch(e){}}
 const seuil=()=>Math.max(T.seuilSeulMin,num(S.seuilSeul)||localRules(S.dept).seuilSeul);
 function tripGV(t){
   const from=gvReason(t.fromFull)||gvReason(t.from), to=gvReason(t.toFull)||gvReason(t.to);
@@ -333,7 +349,14 @@ function renderStatic(){
   $('#cpam2-dept').innerHTML=DEPTS.map(d=>`<option value="${d.code}"${d.code===S.dept?' selected':''}>${d.code} ${esc(d.name)} · ${fr(d.rate)} €/km</option>`).join('');
   $('#cpam2-suppLocal').value=S.suppLocal||'';
   const rb=$(`input[name="cpam2-round"][value="${S.round}"]`); if(rb) rb.checked=true;
+  $('#cpam2-avoidTolls').checked=!!S.avoidTolls; $('#cpam2-avoidHighways').checked=!!S.avoidHighways;
+  if(S.seuilSeul) $('#cpam2-seuil').value=S.seuilSeul;
+  $('#cpam2-setup').open=firstVisit;
   renderLocal();
+}
+function renderSetupSummary(){
+  const d=deptOf(S.dept), el=$('#cpam2-setupSum'); if(!el) return;
+  el.textContent=`${S.dept} ${d.name} · ${fr(d.rate)} €/km · seuil patient seul ${seuil()} km · courte distance ${S.courteDistance?'oui':'non'}${num(S.suppLocal)?' · supplément local '+eur(num(S.suppLocal)):''}`;
 }
 function renderLocal(){
   const L=localRules(S.dept), d=deptOf(S.dept);
@@ -344,23 +367,37 @@ function renderLocal(){
   lines.push(L.verifie?`Dispositions locales : ${esc(L.verifie)}.`:`Convention locale du ${esc(S.dept)} non publiée sur ameli.fr : valeurs nationales (seuil 30 km, supplément courte distance diffusé par la Cnam au 01/08/2026). À confirmer auprès de votre CPAM.`);
   L.notes.forEach(n=>lines.push(esc(n)));
   $('#cpam2-local').innerHTML=lines.map(l=>`<p>${l}</p>`).join('');
+  renderSetupSummary();
 }
 function patientHTML(t,p,idx){
   const shared=t.patients.length>=2;
   return `<div class="pat" data-p="${p.id}">
     <div class="n">${idx+1}</div>
-    <div>
-      <div class="grid">
-        <div class="field"><label class="lbl" for="km-${p.id}">Distance en charge</label><div class="unit"><input id="km-${p.id}" class="ctl" type="number" inputmode="decimal" min="0" step="1" data-k="km" value="${esc(p.km)}"><span>km</span></div></div>
-        ${shared?`<div class="field"><label class="lbl" for="ks-${p.id}">Dont seul dans le véhicule</label><div class="unit"><input id="ks-${p.id}" class="ctl" type="number" inputmode="decimal" min="0" step="1" data-k="kmSeul" value="${esc(p.kmSeul)}" placeholder="0"><span>km</span></div></div>`:''}
-        <div class="field"><label class="lbl" for="pe-${p.id}">Péages du trajet</label><div class="unit"><input id="pe-${p.id}" class="ctl" type="number" inputmode="decimal" min="0" step="0.01" data-k="peage" value="${esc(p.peage)}" placeholder="0"><span>€</span></div></div>
-        ${shared?`<div class="field"><label class="lbl" for="pd-${p.id}">Patients ayant passé le péage</label><input id="pd-${p.id}" class="ctl" type="number" inputmode="numeric" min="1" max="${t.patients.length}" step="1" data-k="peageDiv" value="${esc(p.peageDiv)}" placeholder="${t.patients.length}"></div>`:''}
-        <div class="field"><label class="lbl" for="tx-${p.id}">Prise en charge</label><select id="tx-${p.id}" class="ctl" data-k="taux"><option value="0.55"${p.taux==='0.55'?' selected':''}>55 %</option><option value="1"${p.taux==='1'?' selected':''}>100 % (ALD, AT/MP, maternité, C2S…)</option></select></div>
+    <div class="pgroups">
+      <div class="pgroup">
+        <p class="pg-title">Distance${shared?' (abattement du transport partagé)':''}</p>
+        <div class="grid">
+          <div class="field"><label class="lbl" for="km-${p.id}">Distance en charge</label><div class="unit"><input id="km-${p.id}" class="ctl" type="number" inputmode="decimal" min="0" step="1" data-k="km" value="${esc(p.km)}"><span>km</span></div></div>
+          ${shared?`<div class="field"><label class="lbl" for="ks-${p.id}">Dont seul dans le véhicule</label><div class="unit"><input id="ks-${p.id}" class="ctl" type="number" inputmode="decimal" min="0" step="1" data-k="kmSeul" value="${esc(p.kmSeul)}" placeholder="0"><span>km</span></div></div>`:''}
+        </div>
       </div>
-      <div class="opts">
-        <label class="check"><input type="checkbox" data-k="tpmr"${p.tpmr?' checked':''}> Véhicule TPMR (+30 €)</label>
-        <label class="check"><input type="checkbox" data-k="noFranchise"${p.noFranchise?' checked':''}> Exonéré de franchise (moins de 18 ans, maternité, C2S, AME)</label>
-        ${shared?'':`<label class="check"><input type="checkbox" data-k="refus"${p.refus?' checked':''}> A refusé le transport partagé (facture hors tiers payant)</label>`}
+      <div class="pgroup">
+        <p class="pg-title">En plus du tarif${shared?', jamais abattus':''}</p>
+        <div class="grid">
+          <div class="field"><label class="lbl" for="pe-${p.id}">Péages du trajet</label><div class="unit"><input id="pe-${p.id}" class="ctl" type="number" inputmode="decimal" min="0" step="0.01" data-k="peage" value="${esc(p.peage)}" placeholder="0"><span>€</span></div></div>
+          ${shared?`<div class="field"><label class="lbl" for="pd-${p.id}">Patients ayant passé le péage</label><input id="pd-${p.id}" class="ctl" type="number" inputmode="numeric" min="1" max="${t.patients.length}" step="1" data-k="peageDiv" value="${esc(p.peageDiv)}" placeholder="${t.patients.length}"></div>`:''}
+        </div>
+        <div class="opts"><label class="check"><input type="checkbox" data-k="tpmr"${p.tpmr?' checked':''}> Véhicule TPMR (+30 €)</label></div>
+      </div>
+      <div class="pgroup">
+        <p class="pg-title">Assurance Maladie</p>
+        <div class="grid">
+          <div class="field"><label class="lbl" for="tx-${p.id}">Taux de prise en charge</label><select id="tx-${p.id}" class="ctl" data-k="taux"><option value="0.55"${p.taux==='0.55'?' selected':''}>55 %</option><option value="1"${p.taux==='1'?' selected':''}>100 % (ALD, AT/MP, maternité, C2S…)</option></select></div>
+        </div>
+        <div class="opts">
+          <label class="check"><input type="checkbox" data-k="noFranchise"${p.noFranchise?' checked':''}> Exonéré de franchise (moins de 18 ans, maternité, C2S, AME)</label>
+          ${shared?'':`<label class="check"><input type="checkbox" data-k="refus"${p.refus?' checked':''}> A refusé le transport partagé (facture hors tiers payant)</label>`}
+        </div>
       </div>
     </div></div>`;
 }
@@ -374,30 +411,32 @@ function tripHTML(t,idx){
     </div>
     <div class="trip-body">
       <div class="block">
+        <div class="block-title"><h4><span class="step">1</span> Forfait et kilomètres</h4></div>
         <div class="row two">
-          <div class="field"><label class="lbl" for="from-${t.id}">Prise en charge</label><input id="from-${t.id}" class="ctl addr" type="text" data-k="from" value="${esc(t.from)}" placeholder="Adresse ou établissement" autocomplete="off"></div>
-          <div class="field"><label class="lbl" for="to-${t.id}">Dépose</label><input id="to-${t.id}" class="ctl addr" type="text" data-k="to" value="${esc(t.to)}" placeholder="Adresse ou établissement" autocomplete="off"></div>
+          <div class="field"><label class="lbl" for="from-${t.id}">Adresse de prise en charge</label><input id="from-${t.id}" class="ctl addr" type="text" data-k="from" value="${esc(t.from)}" placeholder="Adresse ou établissement" autocomplete="off"></div>
+          <div class="field"><label class="lbl" for="to-${t.id}">Adresse de dépose</label><input id="to-${t.id}" class="ctl addr" type="text" data-k="to" value="${esc(t.to)}" placeholder="Adresse ou établissement" autocomplete="off"></div>
         </div>
         <div class="actions" style="margin-top:12px"><button type="button" class="btn sm" data-act="measure">Mesurer la distance</button><span class="hint" data-dist>${t.distance!=null?`${t.distance} km, reporté sur les patients.`:'Remplit la distance des patients et repère le forfait Grande ville.'}</span></div>
+        <div class="map" data-map></div>
         <div class="tags" style="margin-top:10px"><span class="${tag.cls}" data-gvtag>${esc(tag.txt)}</span></div>
         <label class="check small"><input type="checkbox" data-k="gvManual"${t.gvAuto?'':' checked'}> Régler le forfait Grande ville à la main</label>
         ${t.gvAuto?'':`<div style="padding-left:28px"><span class="seg"><label><input type="radio" name="gv-${t.id}" value="1"${t.gv?' checked':''} data-k="gv"><span>Forfait appliqué</span></label><label><input type="radio" name="gv-${t.id}" value="0"${!t.gv?' checked':''} data-k="gv"><span>Sans forfait</span></label></span></div>`}
-        <div class="map" data-map></div>
-      </div>
-      <div class="block">
-        <div class="row">
-          <div class="field"><label class="lbl" for="date-${t.id}">Date</label><input id="date-${t.id}" class="ctl" type="date" data-k="date" value="${esc(t.date)}"></div>
-          <div class="field"><label class="lbl" for="hd-${t.id}">Heure de prise en charge</label><input id="hd-${t.id}" class="ctl" type="time" data-k="hDep" value="${esc(t.hDep)}"></div>
-          <div class="field"><label class="lbl" for="ha-${t.id}">Heure de dépose</label><input id="ha-${t.id}" class="ctl" type="time" data-k="hArr" value="${esc(t.hArr)}"></div>
-          <div class="field"><label class="lbl" for="per-${t.id}">Majoration de 50 %</label><select id="per-${t.id}" class="ctl" data-k="periode"><option value="auto"${t.periode==='auto'?' selected':''}>Automatique : ${esc(auto?.txt||'jour')}</option><option value="J"${t.periode==='J'?' selected':''}>Jour</option><option value="NU"${t.periode==='NU'?' selected':''}>Nuit</option><option value="DF"${t.periode==='DF'?' selected':''}>Samedi après 12 h, dimanche, férié</option></select></div>
-        </div>
-        <div class="checks" style="margin-top:10px">
+        <div class="checks" style="margin-top:6px">
           <label class="check"><input type="checkbox" data-k="hosp"${t.hosp?' checked':''}> Trajet lié à une hospitalisation (entrée ou sortie, ambulatoire, chimiothérapie, radiothérapie, dialyse)</label>
           <label class="check ${t.hosp?'':'off'}" style="padding-left:28px"><input type="checkbox" data-k="vide"${t.vide?' checked':''}${t.hosp?'':' disabled'}> Aller ou retour effectué à vide entre la station et l'établissement (tarif km +25 % sous 50 km, +50 % au-delà)</label>
         </div>
       </div>
       <div class="block">
-        <div class="block-title"><h4>${t.patients.length>1?t.patients.length+' patients à bord, transport partagé':'1 patient'}</h4>
+        <div class="block-title"><h4><span class="step">2</span> Majoration de 50 %</h4></div>
+        <div class="row">
+          <div class="field"><label class="lbl" for="date-${t.id}">Date</label><input id="date-${t.id}" class="ctl" type="date" data-k="date" value="${esc(t.date)}"></div>
+          <div class="field"><label class="lbl" for="hd-${t.id}">Heure de prise en charge</label><input id="hd-${t.id}" class="ctl" type="time" data-k="hDep" value="${esc(t.hDep)}"></div>
+          <div class="field"><label class="lbl" for="ha-${t.id}">Heure de dépose</label><input id="ha-${t.id}" class="ctl" type="time" data-k="hArr" value="${esc(t.hArr)}"></div>
+          <div class="field"><label class="lbl" for="per-${t.id}">Période tarifaire</label><select id="per-${t.id}" class="ctl" data-k="periode"><option value="auto"${t.periode==='auto'?' selected':''}>Automatique : ${esc(auto?.txt||'jour')}</option><option value="J"${t.periode==='J'?' selected':''}>Jour</option><option value="NU"${t.periode==='NU'?' selected':''}>Nuit</option><option value="DF"${t.periode==='DF'?' selected':''}>Samedi après 12 h, dimanche, férié</option></select></div>
+        </div>
+      </div>
+      <div class="block">
+        <div class="block-title"><h4><span class="step">3</span> ${t.patients.length>1?t.patients.length+' patients à bord, transport partagé':'Patient'}</h4>
           <div class="actions"><button type="button" class="btn ghost sm" data-act="addPatient"${t.patients.length>=8?' disabled':''}>Ajouter un patient</button>${t.patients.length>1?`<button type="button" class="btn ghost sm" data-act="removePatient">Retirer le dernier</button>`:''}</div></div>
         ${t.patients.map((p,i)=>patientHTML(t,p,i)).join('')}
       </div>
@@ -424,11 +463,15 @@ function renderBill(){
       L.push(line(`${fr(p.distFact,0)} km × ${fr(p.tarifKm)} €${p.coefVide?' (à vide +'+Math.round(p.coefVide*100)+' %)':''}`,p.kmBase));
       if(p.coefMaj) L.push(line('Majoration +50 %',r2(p.forfaitMaj+p.kmMaj)));
       if(p.suppForf) L.push(line(p.cd&&p.suppForf===p.cd?'Supplément courte distance':'Suppléments forfaitaires',p.suppForf));
-      if(p.abatt) L.push(line(p.abTxt,-r2((p.forfaitBase+p.forfaitMaj+p.kmBase+p.kmMaj+p.suppForf)-(p.forfaitApres+p.kmApres+p.suppApres))));
+      if(p.abatt){
+        L.push(`<div class="line sub subtotal"><span>Sous-total avant abattement</span><span class="amt">${eur(r2(p.forfaitBase+p.forfaitMaj+p.kmBase+p.kmMaj+p.suppForf))}</span></div>`);
+        L.push(line(p.abTxt,-r2((p.forfaitBase+p.forfaitMaj+p.kmBase+p.kmMaj+p.suppForf)-(p.forfaitApres+p.kmApres+p.suppApres))));
+      }
       if(p.peage) L.push(line(`Péage${p.div>1?' ('+eur(p.peageBrut)+' ÷ '+p.div+')':''}`,p.peage));
       if(p.tpmr) L.push(line('Supplément TPMR',p.tpmr));
-      html.push(`<div class="line pat-line"><span>Patient ${p.n}${p.refus?' · hors tiers payant (refus du partagé)':''}</span><span class="amt">${eur(p.tot)}</span></div>`+L.join('')+
-        `<div class="line sub"><span>Part Assurance Maladie ${Math.round(p.taux*100)} %${p.franchise?', franchise de 4 € déduite au patient':''}</span><span class="amt">${eur(p.amo)}</span></div>`);
+      html.push(`<div class="line pat-line"><span>Patient ${p.n}${p.refus?' · hors tiers payant (refus du partagé)':''}</span></div>`+L.join('')+
+        `<div class="line pat-total"><span>Total patient ${p.n}</span><span class="amt">${eur(p.tot)}</span></div>`+
+        `<div class="line sub"><span>dont part Assurance Maladie ${Math.round(p.taux*100)} %${p.franchise?', franchise de 4 € déduite au patient':''}</span><span class="amt">${eur(p.amo)}</span></div>`);
     });
     if(t.patients.length>1) html.push(`<div class="line sum"><span>Total ${esc(t.label.toLowerCase())}</span><span class="amt">${eur(t.total)}</span></div>`);
     html.push('</div>');
@@ -450,8 +493,9 @@ function renderRules(R){
 function billText(){
   const R=computeAll(), d=deptOf(S.dept), out=[`Transport taxi conventionné, département ${S.dept} (${d.name}), ${fr(d.rate)} €/km`];
   R.trips.forEach(t=>{ if(!t.patients.length) return; out.push('',`${t.label} (${t.periodeTxt}${t.nbMal>=2?', '+t.nbMal+' patients':''}${t.isGV?', Grande ville':''})`);
-    t.patients.forEach(p=>{out.push(`  Patient ${p.n} : ${eur(p.tot)} (part AMO ${Math.round(p.taux*100)} % : ${eur(p.amo)})`);
-      out.push(`    forfait ${eur(p.forfaitBase)} ; ${fr(p.distFact,0)} km x ${fr(p.tarifKm)} € = ${eur(p.kmBase)}${p.coefMaj?' ; majoration +50 % '+eur(r2(p.forfaitMaj+p.kmMaj)):''}${p.suppForf?' ; suppléments '+eur(p.suppForf):''}${p.abatt?' ; '+p.abTxt:''}${p.peage?' ; péage '+eur(p.peage):''}${p.tpmr?' ; TPMR 30,00 €':''}`);});});
+    t.patients.forEach(p=>{out.push(`  Patient ${p.n}`);
+      out.push(`    forfait ${eur(p.forfaitBase)} ; ${fr(p.distFact,0)} km x ${fr(p.tarifKm)} € = ${eur(p.kmBase)}${p.coefMaj?' ; majoration +50 % '+eur(r2(p.forfaitMaj+p.kmMaj)):''}${p.suppForf?' ; suppléments '+eur(p.suppForf):''}${p.abatt?' ; sous-total '+eur(r2(p.forfaitBase+p.forfaitMaj+p.kmBase+p.kmMaj+p.suppForf))+' ; '+p.abTxt+' − '+eur(r2((p.forfaitBase+p.forfaitMaj+p.kmBase+p.kmMaj+p.suppForf)-(p.forfaitApres+p.kmApres+p.suppApres))):''}${p.peage?' ; péage '+eur(p.peage):''}${p.tpmr?' ; TPMR 30,00 €':''}`);
+      out.push(`    total patient ${p.n} : ${eur(p.tot)} (part AMO ${Math.round(p.taux*100)} % : ${eur(p.amo)})`);});});
   out.push('',`Total : ${eur(R.total)} ; part Assurance Maladie : ${eur(R.amo)} ; reste : ${eur(r2(R.total-R.amo))}`);
   return out.join('\n');
 }
@@ -503,12 +547,12 @@ root.addEventListener('input',e=>{
 });
 root.addEventListener('change',e=>{
   const el=e.target, k=el.dataset.k, id=el.id;
-  if(id==='cpam2-dept'){S.dept=el.value;S.seuilSeul='';renderLocal();savePrefs();renderTrips();renderBill();return;}
-  if(id==='cpam2-cd'){S.courteDistance=el.checked;S.cdAuto=false;savePrefs();renderBill();return;}
-  if(id==='cpam2-seuil'){S.seuilSeul=el.value;renderBill();return;}
-  if(id==='cpam2-suppLocal'){S.suppLocal=el.value;savePrefs();renderBill();return;}
+  if(id==='cpam2-dept'){S.dept=el.value;S.seuilSeul='';$('#cpam2-seuil').value='';renderLocal();savePrefs();renderTrips();renderBill();return;}
+  if(id==='cpam2-cd'){S.courteDistance=el.checked;S.cdAuto=false;savePrefs();renderSetupSummary();renderBill();return;}
+  if(id==='cpam2-seuil'){S.seuilSeul=el.value;savePrefs();renderSetupSummary();renderBill();return;}
+  if(id==='cpam2-suppLocal'){S.suppLocal=el.value;savePrefs();renderSetupSummary();renderBill();return;}
   if(el.name==='cpam2-round'){S.round=el.value;savePrefs();return;}
-  if(id==='cpam2-avoidTolls'){S.avoidTolls=el.checked;return;} if(id==='cpam2-avoidHighways'){S.avoidHighways=el.checked;return;}
+  if(id==='cpam2-avoidTolls'){S.avoidTolls=el.checked;savePrefs();return;} if(id==='cpam2-avoidHighways'){S.avoidHighways=el.checked;savePrefs();return;}
   if(!k) return;
   const pp=patOf(el);
   if(pp){ if(el.tagName==='SELECT'||el.type==='checkbox'){pp.p[k]=el.type==='checkbox'?el.checked:el.value;renderBill();} return; }
@@ -555,48 +599,43 @@ JS;
       <header class="head">
         <div>
           <h1>Calculateur taxi conventionné</h1>
-          <p class="sub">Convention-cadre 2025-2029, tarifs en vigueur depuis le 1<sup>er</sup> novembre 2025. La facture se calcule pendant la saisie.</p>
-        </div>
-        <div class="dept">
-          <label class="lbl" for="cpam2-dept">Département de l'ADS</label>
-          <select id="cpam2-dept" class="ctl"></select>
+          <p class="sub">Convention-cadre 2025-2029, tarifs en vigueur depuis le 1<sup>er</sup> novembre 2025. La facture se calcule pendant la saisie, dans l'ordre où elle est établie.</p>
         </div>
       </header>
 
       <div class="cols">
         <div>
           <section class="sec">
-            <div class="lead"><h2>Trajets</h2><p>Un trajet par ligne de facture, aller et retour séparés. Le forfait Grande ville, la majoration de nuit ou de dimanche et le supplément courte distance se déduisent de ce que vous saisissez.</p></div>
+            <div class="lead"><h2><span class="step">1</span> Votre taxi</h2><p>Réglages de votre ADS, mémorisés sur cet appareil.</p></div>
+            <details class="setup" id="cpam2-setup" open>
+              <summary><span class="setup-sum" id="cpam2-setupSum"></span><span class="setup-edit">Modifier</span></summary>
+              <div class="setup-body">
+                <div class="field"><label class="lbl" for="cpam2-dept">Département de l'ADS</label><select id="cpam2-dept" class="ctl"></select></div>
+                <div id="cpam2-local" class="hint" style="font-size:14px;display:flex;flex-direction:column;gap:4px"></div>
+                <div class="row">
+                  <div class="field"><label class="lbl" for="cpam2-seuil">Seuil « patient seul »</label><div class="unit"><input id="cpam2-seuil" class="ctl" type="number" min="30" step="1" value="30"><span>km</span></div></div>
+                  <div class="field"><label class="lbl" for="cpam2-suppLocal">Autre supplément local validé Cnam</label><div class="unit"><input id="cpam2-suppLocal" class="ctl" type="number" min="0" step="0.01" placeholder="0"><span>€</span></div></div>
+                </div>
+                <label class="check"><input type="checkbox" id="cpam2-cd" checked> Ma convention locale prévoit le supplément courte distance : 2 € ajoutés automatiquement aux seuls trajets de moins de 10 km, sans forfait Grande ville, effectués depuis le 01/08/2026</label>
+                <div class="row setup-measure">
+                  <div class="field"><span class="lbl">Mesure de la distance : arrondi</span>
+                    <span class="seg"><label><input type="radio" name="cpam2-round" value="down" checked><span>Au km inférieur</span></label><label><input type="radio" name="cpam2-round" value="up"><span>Au km supérieur</span></label></span></div>
+                  <div class="field"><span class="lbl">Itinéraire le plus court</span>
+                    <div class="checks"><label class="check small"><input type="checkbox" id="cpam2-avoidTolls"> Éviter les péages</label><label class="check small"><input type="checkbox" id="cpam2-avoidHighways"> Éviter les autoroutes</label></div></div>
+                </div>
+              </div>
+            </details>
+          </section>
+
+          <section class="sec">
+            <div class="lead"><h2><span class="step">2</span> Trajets</h2><p>Un trajet par ligne de facture, aller et retour séparés. Chaque trajet se remplit dans l'ordre de la facture : forfait et kilomètres, majoration, puis patients.</p></div>
             <div id="cpam2-trips"></div>
           </section>
 
-          <section class="sec">
-            <div class="lead"><h2>Mesure de la distance</h2><p>Trajet le plus court entre les deux adresses, en km entiers.</p></div>
-            <div class="row">
-              <div class="field"><span class="lbl">Arrondi</span>
-                <span class="seg"><label><input type="radio" name="cpam2-round" value="down" checked><span>Au km inférieur</span></label><label><input type="radio" name="cpam2-round" value="up"><span>Au km supérieur</span></label></span></div>
-              <div class="field"><span class="lbl">Itinéraire</span>
-                <div class="checks"><label class="check small"><input type="checkbox" id="cpam2-avoidTolls"> Éviter les péages</label><label class="check small"><input type="checkbox" id="cpam2-avoidHighways"> Éviter les autoroutes</label></div></div>
-            </div>
-          </section>
-
-          <section class="sec">
-            <div class="lead"><h2>Convention locale</h2><p>Valeurs propres au département de l'ADS, pré-remplies d'après la convention publiée par la CPAM.</p></div>
-            <div>
-              <div id="cpam2-local" class="hint" style="margin-bottom:14px;font-size:14px;display:flex;flex-direction:column;gap:4px"></div>
-              <div class="row">
-                <div class="field"><label class="lbl" for="cpam2-seuil">Seuil « patient seul »</label><div class="unit"><input id="cpam2-seuil" class="ctl" type="number" min="30" step="1" value="30"><span>km</span></div></div>
-                <div class="field"><label class="lbl" for="cpam2-suppLocal">Autre supplément local validé Cnam</label><div class="unit"><input id="cpam2-suppLocal" class="ctl" type="number" min="0" step="0.01" placeholder="0"><span>€</span></div></div>
-              </div>
-              <label class="check" style="margin-top:8px"><input type="checkbox" id="cpam2-cd" checked> Ma convention locale prévoit le supplément courte distance : 2 € ajoutés automatiquement aux seuls trajets de moins de 10 km, sans forfait Grande ville, effectués depuis le 01/08/2026</label>
-            </div>
-          </section>
-
-          <p class="foot">Sources : arrêté du 29 juillet 2025 (convention-cadre taxis), cahier des charges Cnam de facturation B2 taxis, liste Cnam des établissements Grande ville au 1<sup>er</sup> avril 2026, conventions locales publiées sur ameli.fr. Montants indicatifs : la facture validée par la CPAM fait foi.</p>
         </div>
 
         <aside class="bill" id="cpam2-bill" aria-live="polite">
-          <div class="bill-head"><h2>Facture</h2><span class="total" id="cpam2-total">0,00 €</span></div>
+          <div class="bill-head"><h2><span class="step">3</span> Facture</h2><span class="total" id="cpam2-total">0,00 €</span></div>
           <div class="bill-body" id="cpam2-billBody"></div>
           <div class="bill-foot" id="cpam2-billFoot" hidden>
             <div class="split"><div><span class="lbl">Part Assurance Maladie</span><b id="cpam2-amo">0,00 €</b></div><div><span class="lbl">Reste patient ou mutuelle</span><b id="cpam2-rac">0,00 €</b></div></div>
@@ -606,6 +645,8 @@ JS;
           <details class="rules" id="cpam2-rules" hidden><summary>Règles appliquées</summary><ul id="cpam2-rulesList"></ul></details>
         </aside>
       </div>
+
+      <p class="foot">Sources : arrêté du 29 juillet 2025 (convention-cadre taxis), cahier des charges Cnam de facturation B2 taxis, liste Cnam des établissements Grande ville au 1<sup>er</sup> avril 2026, conventions locales publiées sur ameli.fr. Montants indicatifs : la facture validée par la CPAM fait foi.</p>
 
       <div class="bar"><span><span class="lbl">Total</span><br><b id="cpam2-barTotal">0,00 €</b></span><button type="button" class="btn" data-act="toBill">Voir la facture</button></div>
     </div>
