@@ -151,6 +151,9 @@ add_shortcode('cpam_calculateur2', function () {
 #cpam2-root .split div{padding:10px 12px;border-radius:var(--r);background:var(--ground)}
 #cpam2-root .split .lbl{display:block;margin-bottom:2px}
 #cpam2-root .split b{font-size:18px;font-weight:600}
+#cpam2-root .encaisser{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:10px 12px;border:1px solid var(--ink);border-radius:var(--r)}
+#cpam2-root .encaisser[hidden]{display:none}
+#cpam2-root .encaisser b{flex:none;font-size:18px;font-weight:700;white-space:nowrap}
 #cpam2-root .empty{padding:24px 0;color:var(--muted);font-size:15px}
 #cpam2-root .rules{font-size:13px;color:var(--muted);line-height:1.5;padding:0 20px 16px;border-top:1px solid var(--line)}
 #cpam2-root .rules summary{cursor:pointer;font-weight:500;color:var(--ink);padding:10px 0 4px}
@@ -477,15 +480,19 @@ function renderBill(){
       if(p.tpmr) L.push(line('Supplément TPMR',p.tpmr));
       html.push(`<div class="line pat-line"><span>Patient ${p.n}${p.refus?' · hors tiers payant (refus du partagé)':''}</span></div>`+L.join('')+
         `<div class="line pat-total"><span>Total patient ${p.n}</span><span class="amt">${eur(p.tot)}</span></div>`+
-        `<div class="line sub"><span>dont part Assurance Maladie ${Math.round(p.taux*100)} %${p.franchise?', franchise de 4 € déduite au patient':''}</span><span class="amt">${eur(p.amo)}</span></div>`);
+        `<div class="line sub"><span>dont part Assurance Maladie ${Math.round(p.taux*100)} %${p.refus?', à rembourser au patient par sa caisse':''}${p.franchise?(p.refus?' (moins 4 € de franchise)':', franchise de 4 € déduite au patient'):''}</span><span class="amt">${eur(p.amo)}</span></div>`+
+        (p.refus?`<div class="line pat-total"><span>À encaisser auprès du patient</span><span class="amt">${eur(p.tot)}</span></div>`:''));
     });
     if(t.patients.length>1) html.push(`<div class="line sum"><span>Total ${esc(t.label.toLowerCase())}</span><span class="amt">${eur(t.total)}</span></div>`);
     html.push('</div>');
   });
   $('#cpam2-billBody').innerHTML=html.join('');
   $('#cpam2-amo').textContent=eur(R.amo); $('#cpam2-rac').textContent=eur(r2(R.total-R.amo));
+  const enc=encaisserRefus(R); $('#cpam2-encBox').hidden=!enc; $('#cpam2-enc').textContent=eur(enc);
   renderRules(R);
 }
+/* Refus du transport partagé : pas de tiers payant, le patient règle la totalité du trajet au taxi. */
+function encaisserRefus(R){return r2(R.trips.reduce((s,t)=>s+t.patients.reduce((a,p)=>a+(p.refus?p.tot:0),0),0));}
 function renderRules(R){
   const L=localRules(S.dept), items=[];
   items.push('Barème unique depuis le 01/11/2025 : forfait de 13 € (28 € avec Grande ville) incluant 4 km, puis tarif kilométrique du département de l\'ADS. Arrondis au centime à chaque étape, comme le prévoit le cahier des charges de facturation Cnam.');
@@ -493,6 +500,7 @@ function renderRules(R){
   if(R.trips.some(t=>t.patients.some(p=>p.coefMaj))) items.push('Majoration de 50 % sur le forfait et les km : nuit si plus de la moitié du trajet a lieu entre 20 h et 8 h, sinon samedi dès 12 h, dimanche ou jour férié. Pas de cumul.');
   if(R.trips.some(t=>t.nbMal>=2)) items.push(`Transport partagé : une facture par patient sur sa propre distance ; abattement de 23 % (2), 35 % (3) ou 37 % (4 et plus), ramené à 5 % pour un patient resté seul sur au moins ${seuil()} km. Péage et TPMR ne sont jamais abattus.`);
   if(R.trips.some(t=>t.patients.some(p=>p.cd))) items.push('Supplément courte distance : 2 € par trajet strictement inférieur à 10 km (trajets à partir du 01/08/2026), exclu avec le forfait Grande ville, non majoré, abattu en transport partagé.');
+  if(encaisserRefus(R)) items.push('Refus du transport partagé : pas de tiers payant. Le patient règle la totalité du trajet au taxi, sans déduire la franchise, puis sa caisse le rembourse à son taux habituel (100 % ou taux normal), moins 4 € de franchise sauf exonération. Le refus se note sur la facture.');
   L.notes.forEach(n=>items.push(`CPAM ${S.dept} : ${n}`));
   $('#cpam2-rulesList').innerHTML=items.map(i=>`<li>${esc(i)}</li>`).join('');
 }
@@ -501,7 +509,8 @@ function billText(){
   R.trips.forEach(t=>{ if(!t.patients.length) return; out.push('',`${t.label} (${t.periodeTxt}${t.nbMal>=2?', '+t.nbMal+' patients':''}${t.isGV?', Grande ville':''})`);
     t.patients.forEach(p=>{out.push(`  Patient ${p.n}`);
       out.push(`    forfait ${eur(p.forfaitBase)} ; ${fr(p.distFact,0)} km x ${fr(p.tarifKm)} € = ${eur(p.kmBase)}${p.coefMaj?' ; majoration +50 % '+eur(r2(p.forfaitMaj+p.kmMaj)):''}${p.suppForf?' ; suppléments '+eur(p.suppForf):''}${p.abatt?' ; sous-total '+eur(r2(p.forfaitBase+p.forfaitMaj+p.kmBase+p.kmMaj+p.suppForf))+' ; '+p.abTxt+' − '+eur(r2((p.forfaitBase+p.forfaitMaj+p.kmBase+p.kmMaj+p.suppForf)-(p.forfaitApres+p.kmApres+p.suppApres))):''}${p.peage?' ; péage '+eur(p.peage):''}${p.tpmr?' ; TPMR 30,00 €':''}`);
-      out.push(`    total patient ${p.n} : ${eur(p.tot)} (part AMO ${Math.round(p.taux*100)} % : ${eur(p.amo)})`);});});
+      out.push(`    total patient ${p.n} : ${eur(p.tot)} (part AMO ${Math.round(p.taux*100)} % : ${eur(p.amo)})`);
+      if(p.refus) out.push(`    refus du transport partagé, hors tiers payant : à encaisser auprès du patient ${eur(p.tot)}`);});});
   out.push('',`Total : ${eur(R.total)} ; part Assurance Maladie : ${eur(R.amo)} ; reste : ${eur(r2(R.total-R.amo))}`);
   return out.join('\n');
 }
@@ -645,6 +654,7 @@ JS;
           <div class="bill-body" id="cpam2-billBody"></div>
           <div class="bill-foot" id="cpam2-billFoot" hidden>
             <div class="split"><div><span class="lbl">Part Assurance Maladie</span><b id="cpam2-amo">0,00 €</b></div><div><span class="lbl">Reste patient ou mutuelle</span><b id="cpam2-rac">0,00 €</b></div></div>
+            <div class="encaisser" id="cpam2-encBox" hidden><span class="lbl">À encaisser auprès du patient (refus du partagé, sans tiers payant)</span><b id="cpam2-enc">0,00 €</b></div>
             <div class="actions"><button type="button" class="btn ghost sm" data-act="copy">Copier le détail</button><button type="button" class="btn ghost sm" data-act="reset">Nouvelle facture</button>
               <a href="https://cpam.taxiapp.club/regle-de-calcul/" target="_blank" rel="noopener" class="btn ghost sm">Règles de calcul</a></div>
           </div>
