@@ -293,7 +293,13 @@ function periodeAuto(dateStr,hDep,hArr,dept){
 /* ===================== ÉTAT ===================== */
 let uid=1;
 const now=new Date();
-function newPatient(){return {id:uid++,km:'',kmSeul:'',peage:'',peageDiv:'',tpmr:false,taux:'0.55',noFranchise:false,refus:false};}
+/* Part Assurance Maladie du taux normal (hors exonération) selon la date du trajet :
+   55 % jusqu'au 31/12/2026 (décision Uncam du 18/07/2023 : participation de l'assuré 45 %),
+   50 % à partir du 01/01/2027 (arrêté du 18/12/2026, JORF n° 0296 du 19/12/2026 : participation 50 % pour le 9° de l'art. R. 160-5 CSS). */
+const TAUX_NORMAL=[{from:'2027-01-01',amo:.50},{from:'0000-01-01',amo:.55}];
+function tauxNormal(date){const d=(date&&/^\d{4}-\d{2}-\d{2}$/.test(date))?date:ymd(new Date());return (TAUX_NORMAL.find(x=>d>=x.from)||TAUX_NORMAL[1]).amo;}
+function tauxPatient(t,p){return p.taux==='1'?1:tauxNormal(t.date);}
+function newPatient(){return {id:uid++,km:'',kmSeul:'',peage:'',peageDiv:'',tpmr:false,taux:'std',noFranchise:false,refus:false};}
 function newTrip(label){return {id:uid++,label,from:'',to:'',fromFull:'',toFull:'',date:ymd(now),hDep:hm(now),hArr:'',periode:'auto',hosp:false,vide:false,gvAuto:true,gv:false,distance:null,patients:[newPatient()]};}
 const S={dept:'06',round:'down',avoidTolls:false,avoidHighways:false,courteDistance:true,cdAuto:true,seuilSeul:'',suppLocal:'',trips:[newTrip('Aller')]};
 let firstVisit=true;
@@ -317,7 +323,7 @@ function computeTrip(t){
   const out={label:t.label,periodeTxt,isGV,gvReasons:tripGV(t).reasons,nbMal,patients:[],total:0,amo:0,errors:[]};
   t.patients.forEach((p,idx)=>{
     const dist=num(p.km); if(!(dist>0)) return;
-    const aVide=t.hosp&&t.vide, taux=parseFloat(p.taux)||.55;
+    const aVide=t.hosp&&t.vide, taux=tauxPatient(t,p);
     const cd=(S.courteDistance&&!isGV&&dist<COURTE.maxKm&&(!t.date||t.date>=COURTE.depuis))?COURTE.montant:0;
     const suppForf=r2((dept.drom?T.drom:0)+cd+num(S.suppLocal));
     const forfaitBase=isGV?T.forfaitGV:T.forfait;
@@ -392,7 +398,7 @@ function patientHTML(t,p,idx){
       <div class="pgroup">
         <p class="pg-title">Assurance Maladie</p>
         <div class="grid">
-          <div class="field"><label class="lbl" for="tx-${p.id}">Taux de prise en charge</label><select id="tx-${p.id}" class="ctl" data-k="taux"><option value="0.55"${p.taux==='0.55'?' selected':''}>55 %</option><option value="1"${p.taux==='1'?' selected':''}>100 % (ALD, AT/MP, maternité, C2S…)</option></select></div>
+          <div class="field"><label class="lbl" for="tx-${p.id}">Taux de prise en charge</label><select id="tx-${p.id}" class="ctl" data-k="taux"><option value="std"${p.taux!=='1'?' selected':''}>${Math.round(tauxNormal(t.date)*100)} % (taux normal${t.date>='2027-01-01'?' depuis le 01/01/2027':''})</option><option value="1"${p.taux==='1'?' selected':''}>100 % (ALD, AT/MP, maternité, C2S…)</option></select></div>
         </div>
         <div class="opts">
           <label class="check"><input type="checkbox" data-k="noFranchise"${p.noFranchise?' checked':''}> Exonéré de franchise (moins de 18 ans, maternité, C2S, AME)</label>
@@ -543,7 +549,7 @@ root.addEventListener('input',e=>{
   if(pp){ pp.p[k]=el.type==='checkbox'?el.checked:el.value; renderBill(); return; }
   const t=tripOf(el); if(!t) return;
   if(k==='from'||k==='to'){ t[k]=el.value; t[k+'Full']=''; t.distance=null; updateGvTag(t); renderBill(); return; }
-  if(['date','hDep','hArr'].includes(k)){ t[k]=el.value; const auto=periodeAuto(t.date,t.hDep,t.hArr,S.dept); const sel=$(`.trip[data-t="${t.id}"] select[data-k="periode"]`); if(sel) sel.options[0].textContent='Automatique : '+(auto?.txt||'jour'); renderBill(); return; }
+  if(['date','hDep','hArr'].includes(k)){ t[k]=el.value; const auto=periodeAuto(t.date,t.hDep,t.hArr,S.dept); const sel=$(`.trip[data-t="${t.id}"] select[data-k="periode"]`); if(sel) sel.options[0].textContent='Automatique : '+(auto?.txt||'jour'); if(k==='date') $$(`.trip[data-t="${t.id}"] select[data-k="taux"] option[value="std"]`).forEach(o=>{o.textContent=`${Math.round(tauxNormal(t.date)*100)} % (taux normal${t.date>='2027-01-01'?' depuis le 01/01/2027':''})`;}); renderBill(); return; }
 });
 root.addEventListener('change',e=>{
   const el=e.target, k=el.dataset.k, id=el.id;

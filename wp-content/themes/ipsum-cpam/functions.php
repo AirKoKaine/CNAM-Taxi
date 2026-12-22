@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'IPSUM_CPAM_VERSION', '1.3.0' );
+define( 'IPSUM_CPAM_VERSION', '1.4.0' );
 
 /*
  * Calculateur CPAM : shortcode [cpam_calculateur2].
