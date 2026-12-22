@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'IPSUM_CPAM_VERSION', '1.5.0' );
+define( 'IPSUM_CPAM_VERSION', '1.6.0' );
 
 /*
  * Calculateur CPAM : shortcode [cpam_calculateur2].
@@ -30,6 +30,9 @@ require_once get_stylesheet_directory() . '/inc/cpam-calculateur.php';
  * avec la visionneuse PDF.js hébergée dans assets/pdfjs.
  */
 require_once get_stylesheet_directory() . '/inc/pdf-form.php';
+
+/* Fichier /llms.txt pour les moteurs IA. */
+require_once get_stylesheet_directory() . '/inc/llms.php';
 
 /**
  * Nom du site de secours : tant que « Titre du site » est vide dans Réglages > Général,

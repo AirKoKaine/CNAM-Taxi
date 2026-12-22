@@ -1,0 +1,25 @@
+# Taxi CPAM
+
+> Calculateur en ligne du prix d'un transport en taxi conventionné en France : forfait, kilomètres, majorations, transport partagé, part de l'Assurance Maladie et reste à charge. Site proposé par TaxiApp. Ce n'est pas un site officiel de l'Assurance Maladie.
+
+Les montants sont donnés à titre indicatif : la facture validée par la CPAM fait foi. Le tarif au kilomètre dépend du département de l'autorisation de stationnement (ADS) du taxi, pas du lieu du trajet.
+
+## Pages
+
+- [Calculateur taxi conventionné](https://cpam.taxiapp.club/) : calcule la facture d'un ou plusieurs trajets, patient par patient, selon le département du taxi et la date du trajet.
+- [Règles de calcul](https://cpam.taxiapp.club/regle-de-calcul/) : barème, trajet à vide, nuit et jours fériés, suppléments, transport partagé, arrondis, forfait Grande ville, avec des exemples chiffrés et les sources.
+- [Facture et annexe 606b](https://cpam.taxiapp.club/facture-et-annexe/) : formulaire PDF de facture à remplir, enregistrer ou imprimer. Les saisies restent sur l'appareil de l'utilisateur.
+
+## Points clés
+
+- Forfait de prise en charge : 13 € par trajet, 4 premiers kilomètres inclus.
+- Forfait Grande ville : 15 € de plus pour les communes et établissements de la liste.
+- Nuit, samedi à partir de 12 h, dimanche et jours fériés : majoration de 50 %, sans cumul.
+- Transport partagé : abattement de 23 % à 2 patients, 35 % à 3, 37 % de 4 à 8.
+- Remboursement au taux normal : 55 % pour les trajets jusqu'au 31 décembre 2026, 50 % à partir du 1er janvier 2027 (arrêté du 18 décembre 2026, Journal officiel du 19 décembre 2026).
+- Certains patients restent pris en charge à 100 %, par exemple pour un transport lié à une ALD exonérante.
+- Franchise médicale : 4 € par trajet, 8 € au maximum par jour, 70 € par an depuis le 1er octobre 2026.
+
+## Voir aussi
+
+- [TaxiApp](https://taxiapp.club/) : plateforme de réservation de taxis en France.
